@@ -1,0 +1,19 @@
+# build products
+build/
+tests/build/
+*.o
+*.mod
+*.dSYM/
+bucket_reweight_nobias
+bucket_reweight_nobias_mpi
+bucket_reweight_nobias_dbg
+# example run outputs
+example/run_coarse/
+example/run_fine/
+example/example_F1d.png
+example/w*/COLVAR
+example/w*/free_energy_bucket.dat
+example/w*/gradients.dat
+# n-D binary output
+*.bin
+.DS_Store

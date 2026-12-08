@@ -1,0 +1,200 @@
+ (Info) snapped bucket 1 wmax from   3.500000E-01 to lattice node   3.600000E-01
+ (Info) snapped bucket 2 wmin from   3.500000E-01 to lattice node   3.600000E-01
+======================================================================
+ INPUT SUMMARY  (bucket_reweight_nobias)
+======================================================================
+  input file              : ../input_coarse.inp
+  root directory          : ..
+  nbucket                 : 3
+  ncv                     : 4
+  iwrap(1:ncv)            : 0 0 0 0
+    (1 = wrap torsion by 2*pi; -pi and +pi are the same bin)
+  icv_bucket              : 1   (COLVAR column 2 = time+icv_bucket)
+  T_phys (K)              :     300.0000   [marginal F(s1) = -kT_phys ln P(s1)]
+  T_ext  (K)              :    1000.0000   [joint F = -kT_ext ln P; raw histogram, no bias weight]
+  kB * T_ext (kJ/mol)     :     8.314472
+  available RAM           : 3.51 GiB
+  MIN_PROB               :   1.0000E-32
+  OpenMP max threads     : 8
+
+  ---- GLOBAL grids (uniform lattice per CV) ----
+    CV1  [BUCKET]  gmin=    0.000000  gmax=    1.000000  nbin=50  dgrid=    0.020000
+    CV2           gmin=   -0.200000  gmax=    1.100000  nbin=13  dgrid=    0.100000
+    CV3           gmin=    0.000000  gmax=    1.000000  nbin=10  dgrid=    0.100000
+    CV4           gmin=   -0.200000  gmax=    1.200000  nbin=14  dgrid=    0.100000
+
+  ---- per-bucket windows (on bucket CV; dgrid from global) ----
+----------------------------------------------------------------------
+  bucket 1  folder = w1
+    t_min = 1   t_max = -1
+    window  gmin=    0.000000  gmax=    0.360000  nbin=18  dgrid=    0.020000
+----------------------------------------------------------------------
+  bucket 2  folder = w2
+    t_min = 1   t_max = -1
+    window  gmin=    0.360000  gmax=    0.700000  nbin=17  dgrid=    0.020000
+----------------------------------------------------------------------
+  bucket 3  folder = w3
+    t_min = 1   t_max = -1
+    window  gmin=    0.700000  gmax=    1.000000  nbin=15  dgrid=    0.020000
+----------------------------------------------------------------------
+  PRINT2D                : yes, CV(s) 2 3 4
+    icv2 (surface CV)    : 2   (COLVAR column 3; grid = GLOBAL CV2)
+    gridmin2             :    -0.200000
+    gridmax2             :     1.100000
+    nbin2 (intervals)    : 13
+    dgrid2 (computed)    :     0.100000
+    ngrid2 (points)      : 14
+  parallel               : serial (no MPI), processes = 1, OpenMP threads each = 8
+  FIT                    : GAUSS, K = window nodes/2 (default), r = 1.200
+    F_h(s1) = -kT_ext ln P_h(s1), P_h = n-D histogram summed over the other CVs
+  STITCH                 : EXACT (used for the n-D/T_phys/2D outputs; all three profiles are written)
+  BLOCKS / NDBLOCKS      : 10 / 10
+  MEMLIMIT               : automatic (half the free memory / processes on the node)
+  SCRATCH                : ..
+======================================================================
+----------------------------------------------------------------------
+ GLOBAL BUCKET-CV LATTICE
+   gridmin1 (bucket CV) :     0.000000
+   gridmax1 (bucket CV) :     1.000000
+   dgrid1 (from nbin)   :     0.020000
+   ngrid1 (MF samples)  : 51
+----------------------------------------------------------------------
+   [bucket 1] ../w1: frames 1..100000, used 94363  (.021 s)
+            n-D histogram: 4 CVs, 43890 bins x memory mode, 1 slab group(s); MB per slab 1.674
+            Gaussian fit: K = 9 (10 functions), r = 1.200 on [.0000, .3600], 19 nodes (0 left out: empty in some block)
+            chi2/dof = .711   (about 1 expected; >> 1: increase K, << 1: K can be smaller)
+   [bucket 2] ../w2: frames 1..100000, used 71774  (.017 s)
+            n-D histogram: 4 CVs, 41580 bins x memory mode, 1 slab group(s); MB per slab 1.586
+            Gaussian fit: K = 9 (10 functions), r = 1.200 on [.3600, .7000], 18 nodes (0 left out: empty in some block)
+            chi2/dof = 1.109   (about 1 expected; >> 1: increase K, << 1: K can be smaller)
+   [bucket 3] ../w3: frames 1..100000, used 83907  (.017 s)
+            n-D histogram: 4 CVs, 36960 bins x memory mode, 1 slab group(s); MB per slab 1.410
+            Gaussian fit: K = 8 (9 functions), r = 1.200 on [.7000, 1.0000], 16 nodes (0 left out: empty in some block)
+            chi2/dof = 1.691   (about 1 expected; >> 1: increase K, << 1: K can be smaller)
+----------------------------------------------------------------------
+ All per-bucket work done in .055 s
+ (Info) shared nodes (bucket edges): 2; hybrid uses the trapezoid on the intervals next to them
+ (Info) 1D profile at T_ext from the Gaussian fits; errors: 10-block jackknife, relative to the minimum
+        max |difference|: exact-trapezoid .4932, exact-hybrid .1659, trapezoid-hybrid .3521 kJ/mol
+ (Info) Free-energy profile (kJ/mol):          exact  +- sigma          trapezoid  +- sigma             hybrid  +- sigma
+   bin      1   s =    0.000000       10.017247  +-    0.1407       10.021506  +-    0.1321       10.017247  +-    0.1407
+   bin      2   s =    0.020000        7.058339  +-    0.1788        7.086396  +-    0.1549        7.058339  +-    0.1788
+   bin      3   s =    0.040000        4.693242  +-    0.1400        4.720332  +-    0.1327        4.693242  +-    0.1400
+   bin      4   s =    0.060000        2.927547  +-    0.1160        2.942392  +-    0.1112        2.927547  +-    0.1160
+   bin      5   s =    0.080000        1.634943  +-    0.1376        1.642550  +-    0.1231        1.634943  +-    0.1376
+   bin      6   s =    0.100000        0.730234  +-    0.1294        0.737240  +-    0.1127        0.730234  +-    0.1294
+   bin      7   s =    0.120000        0.194922  +-    0.0726        0.199560  +-    0.0623        0.194922  +-    0.0726
+   bin      8   s =    0.140000        0.000000  +-    0.0000        0.000000  +-    0.0000        0.000000  +-    0.0000
+   bin      9   s =    0.160000        0.099416  +-    0.0730        0.099425  +-    0.0639        0.099416  +-    0.0730
+   bin     10   s =    0.180000        0.488303  +-    0.1413        0.488897  +-    0.1258        0.488303  +-    0.1413
+   bin     11   s =    0.200000        1.157249  +-    0.1587        1.146879  +-    0.1430        1.157249  +-    0.1587
+   bin     12   s =    0.220000        1.983010  +-    0.1194        1.957056  +-    0.1131        1.983010  +-    0.1194
+   bin     13   s =    0.240000        2.809201  +-    0.1305        2.786201  +-    0.1215        2.809201  +-    0.1305
+   bin     14   s =    0.260000        3.668650  +-    0.1295        3.664462  +-    0.1165        3.668650  +-    0.1295
+   bin     15   s =    0.280000        4.741937  +-    0.0955        4.737903  +-    0.0824        4.741937  +-    0.0955
+   bin     16   s =    0.300000        6.017838  +-    0.0855        5.986021  +-    0.0761        6.017838  +-    0.0855
+   bin     17   s =    0.320000        7.218451  +-    0.0964        7.173850  +-    0.0903        7.218451  +-    0.0964
+   bin     18   s =    0.340000        8.234293  +-    0.1614        8.225347  +-    0.1417        8.234293  +-    0.1614
+   bin     19   s =    0.360000        9.449914  +-    0.2107        9.293941  +-    0.2129        9.302886  +-    0.2201   (shared)
+   bin     20   s =    0.380000       10.677758  +-    0.2256       10.520949  +-    0.2549       10.529894  +-    0.2556
+   bin     21   s =    0.400000       11.874023  +-    0.1987       11.690165  +-    0.2206       11.726159  +-    0.2080
+   bin     22   s =    0.420000       12.727293  +-    0.2097       12.579384  +-    0.2309       12.579429  +-    0.2214
+   bin     23   s =    0.440000       13.558251  +-    0.2573       13.425550  +-    0.2849       13.410387  +-    0.2864
+   bin     24   s =    0.460000       14.514271  +-    0.2502       14.349001  +-    0.2864       14.366407  +-    0.2847
+   bin     25   s =    0.480000       15.296508  +-    0.1959       15.119294  +-    0.2397       15.148644  +-    0.2244
+   bin     26   s =    0.500000       15.791246  +-    0.2008       15.645050  +-    0.2415       15.643382  +-    0.2257
+   bin     27   s =    0.520000       16.283431  +-    0.2638       16.146376  +-    0.3009       16.135567  +-    0.2975
+   bin     28   s =    0.540000       16.858145  +-    0.2939       16.689763  +-    0.3328       16.710281  +-    0.3351
+   bin     29   s =    0.560000       17.222903  +-    0.2631       17.044853  +-    0.3089       17.075039  +-    0.3047
+   bin     30   s =    0.580000       17.284741  +-    0.2455       17.136397  +-    0.2863       17.136877  +-    0.2799
+   bin     31   s =    0.600000       17.325974  +-    0.2411       17.191472  +-    0.2788       17.178110  +-    0.2709
+   bin     32   s =    0.620000       17.490729  +-    0.2735       17.337022  +-    0.2954       17.342865  +-    0.2939
+   bin     33   s =    0.640000       17.607983  +-    0.2547       17.446096  +-    0.2697       17.460119  +-    0.2662
+   bin     34   s =    0.660000       17.595887  +-    0.1999       17.449592  +-    0.2319       17.448024  +-    0.2199
+   bin     35   s =    0.680000       17.591923  +-    0.2517       17.448014  +-    0.2764       17.444059  +-    0.2856
+   bin     36   s =    0.700000       17.609636  +-    0.2048       17.447653  +-    0.2688       17.443698  +-    0.2726   (shared)
+   bin     37   s =    0.720000       17.575323  +-    0.2813       17.438204  +-    0.2724       17.434249  +-    0.2702
+   bin     38   s =    0.740000       17.696049  +-    0.2696       17.555494  +-    0.2669       17.554975  +-    0.2596
+   bin     39   s =    0.760000       17.952501  +-    0.2543       17.791860  +-    0.2605       17.811427  +-    0.2526
+   bin     40   s =    0.780000       18.167945  +-    0.2755       18.018624  +-    0.2787       18.026871  +-    0.2734
+   bin     41   s =    0.800000       18.458310  +-    0.2970       18.336453  +-    0.2925       18.317236  +-    0.2861
+   bin     42   s =    0.820000       19.083031  +-    0.2829       18.952956  +-    0.2814       18.941957  +-    0.2710
+   bin     43   s =    0.840000       19.972382  +-    0.2674       19.820292  +-    0.2751       19.831308  +-    0.2646
+   bin     44   s =    0.860000       20.936936  +-    0.2741       20.803832  +-    0.2848       20.795862  +-    0.2730
+   bin     45   s =    0.880000       22.158570  +-    0.3021       22.051163  +-    0.3051       22.017496  +-    0.2936
+   bin     46   s =    0.900000       23.873711  +-    0.3051       23.747057  +-    0.3072       23.732637  +-    0.2940
+   bin     47   s =    0.920000       25.934836  +-    0.2894       25.806420  +-    0.2879       25.793762  +-    0.2795
+   bin     48   s =    0.940000       28.390807  +-    0.2465       28.326192  +-    0.2441       28.249733  +-    0.2289
+   bin     49   s =    0.960000       31.836817  +-    0.2929       31.769722  +-    0.2765       31.695743  +-    0.2746
+   bin     50   s =    0.980000       36.077964  +-    0.3077       35.819357  +-    0.3054       35.936890  +-    0.3036
+   bin     51   s =    1.000000       39.001605  +-    0.3197       38.508446  +-    0.3488       38.860531  +-    0.3319
+ (Info) Free energy profiles along bucket CV -> free_energy_1D.dat
+ (Info) physical projection at T_phys = 300.0 K -> free_energy_1D_phys.dat  (s  F  sigma  mask  F(2x)  F(4x))
+ (Info) grid-sensitivity check of F_phys (other CVs' bins merged):
+        2x coarser: RMS(dF/sigma) =     4.36,    60.0% of the nodes differ by more than sigma
+        4x coarser: RMS(dF/sigma) =    15.22,    96.0% of the nodes differ by more than sigma
+ WARNING: F_phys changes by more than its error when the other CVs' bins are
+          merged 2x: the projection depends on the grid (sparse n-D histogram
+          or too coarse bins).  Compare the F(2x)/F(4x) columns, change the grids
+          of the other CVs, or project over fewer CVs.
+   bin      1   s =      0.00000000   F_phys =     11.81612874  +-    0.396451   (2x, 4x:     11.8846     11.2390)
+   bin      2   s =      0.02000000   F_phys =      8.66262839  +-    0.389990   (2x, 4x:      8.5151      7.8792)
+   bin      3   s =      0.04000000   F_phys =      5.87156899  +-    0.200707   (2x, 4x:      5.6985      4.9952)
+   bin      4   s =      0.06000000   F_phys =      4.21048192  +-    0.276478   (2x, 4x:      3.9680      3.0885)
+   bin      5   s =      0.08000000   F_phys =      2.69877100  +-    0.236851   (2x, 4x:      2.5018      1.6647)
+   bin      6   s =      0.10000000   F_phys =      1.43996917  +-    0.178966   (2x, 4x:      1.2771      0.6422)
+   bin      7   s =      0.12000000   F_phys =      0.73848478  +-    0.342463   (2x, 4x:      0.6418      0.0389)
+   bin      8   s =      0.14000000   F_phys =      0.15633996  +-    0.336654   (2x, 4x:      0.0869     -0.3927)
+   bin      9   s =      0.16000000   F_phys =      0.13111399  +-    0.158538   (2x, 4x:     -0.0003     -0.3774)
+   bin     10   s =      0.18000000   F_phys =      0.00000000  +-    0.000000   (2x, 4x:      0.0000      0.0000)
+   bin     11   s =      0.20000000   F_phys =      0.46478603  +-    0.313524   (2x, 4x:      0.4717      0.4555)
+   bin     12   s =      0.22000000   F_phys =      1.12539768  +-    0.234969   (2x, 4x:      0.8757      1.3410)
+   bin     13   s =      0.24000000   F_phys =      1.89454944  +-    0.275705   (2x, 4x:      1.7539      2.3071)
+   bin     14   s =      0.26000000   F_phys =      2.33169575  +-    0.349456   (2x, 4x:      2.1925      3.0616)
+   bin     15   s =      0.28000000   F_phys =      3.39418459  +-    0.257361   (2x, 4x:      3.0946      4.5181)
+   bin     16   s =      0.30000000   F_phys =      4.35374942  +-    0.194331   (2x, 4x:      3.9130      5.4184)
+   bin     17   s =      0.32000000   F_phys =      5.38659202  +-    0.302569   (2x, 4x:      5.1772      6.9037)
+   bin     18   s =      0.34000000   F_phys =      5.89491016  +-    0.258357   (2x, 4x:      5.5930      7.9683)
+   bin     19   s =      0.36000000   F_phys =      7.00155593  +-    0.293249   (2x, 4x:      6.6281      9.2344)
+   bin     20   s =      0.38000000   F_phys =      7.87374219  +-    0.389105   (2x, 4x:      7.5524     10.3804)
+   bin     21   s =      0.40000000   F_phys =      8.67672806  +-    0.299692   (2x, 4x:      8.4809     11.9138)
+   bin     22   s =      0.42000000   F_phys =      9.08241942  +-    0.360439   (2x, 4x:      8.8439     12.6670)
+   bin     23   s =      0.44000000   F_phys =      9.70689195  +-    0.303806   (2x, 4x:      9.6245     13.6521)
+   bin     24   s =      0.46000000   F_phys =     10.48741601  +-    0.341322   (2x, 4x:     10.5772     14.9502)
+   bin     25   s =      0.48000000   F_phys =     11.28814527  +-    0.370591   (2x, 4x:     11.5578     15.9300)
+   bin     26   s =      0.50000000   F_phys =     11.63919838  +-    0.327123   (2x, 4x:     11.9513     16.7317)
+   bin     27   s =      0.52000000   F_phys =     11.73169585  +-    0.420407   (2x, 4x:     12.6562     17.5118)
+   bin     28   s =      0.54000000   F_phys =     12.13555706  +-    0.394735   (2x, 4x:     13.1356     18.3485)
+   bin     29   s =      0.56000000   F_phys =     11.41258871  +-    0.445532   (2x, 4x:     13.1899     18.6604)
+   bin     30   s =      0.58000000   F_phys =     11.68309733  +-    0.320060   (2x, 4x:     13.2749     18.8555)
+   bin     31   s =      0.60000000   F_phys =     11.19535849  +-    0.424097   (2x, 4x:     13.4633     19.1245)
+   bin     32   s =      0.62000000   F_phys =     11.14965580  +-    0.424864   (2x, 4x:     13.6348     19.1756)
+   bin     33   s =      0.64000000   F_phys =     11.03988275  +-    0.425044   (2x, 4x:     13.4308     19.0114)
+   bin     34   s =      0.66000000   F_phys =     10.88216261  +-    0.329812   (2x, 4x:     13.1923     19.1537)
+   bin     35   s =      0.68000000   F_phys =     10.49326397  +-    0.409760   (2x, 4x:     12.8144     18.7009)
+   bin     36   s =      0.70000000   F_phys =     10.27732354  +-    0.259932   (2x, 4x:     12.5597     18.3386)
+   bin     37   s =      0.72000000   F_phys =     10.01481559  +-    0.341081   (2x, 4x:     12.2058     18.0642)
+   bin     38   s =      0.74000000   F_phys =      9.70354961  +-    0.380830   (2x, 4x:     12.0044     17.8023)
+   bin     39   s =      0.76000000   F_phys =      9.73661398  +-    0.401064   (2x, 4x:     11.9909     17.7067)
+   bin     40   s =      0.78000000   F_phys =      9.55140524  +-    0.418800   (2x, 4x:     11.7683     17.4776)
+   bin     41   s =      0.80000000   F_phys =      9.68681636  +-    0.389724   (2x, 4x:     11.8412     17.4833)
+   bin     42   s =      0.82000000   F_phys =     10.12146179  +-    0.397407   (2x, 4x:     12.2793     17.7857)
+   bin     43   s =      0.84000000   F_phys =     10.38987324  +-    0.360435   (2x, 4x:     12.7075     18.3883)
+   bin     44   s =      0.86000000   F_phys =     11.19878340  +-    0.333556   (2x, 4x:     13.5061     18.9443)
+   bin     45   s =      0.88000000   F_phys =     12.06309891  +-    0.429228   (2x, 4x:     14.4237     20.0109)
+   bin     46   s =      0.90000000   F_phys =     13.62959595  +-    0.445246   (2x, 4x:     16.1102     21.4644)
+   bin     47   s =      0.92000000   F_phys =     15.46525653  +-    0.375454   (2x, 4x:     18.0307     23.1688)
+   bin     48   s =      0.94000000   F_phys =     17.64865654  +-    0.309310   (2x, 4x:     20.4848     25.3516)
+   bin     49   s =      0.96000000   F_phys =     20.23404653  +-    0.623981   (2x, 4x:     24.0324     28.7378)
+   bin     50   s =      0.98000000   F_phys =     23.92676969  +-    0.444819   (2x, 4x:     27.6641     32.8025)
+   bin     51   s =      1.00000000   F_phys =     27.22955369  +-    0.630371   (2x, 4x:     31.2321     35.9039)
+ (Info) 2D surfaces with CV 2 -> free_energy_2D_cv2.dat (T_ext), free_energy_2D_phys_cv2.dat (T_phys)
+        T_phys grid check: RMS(F(2x) - F) = 1.457 kJ/mol over the points with F_phys < 10 kT_phys
+ (Info) 2D surfaces with CV 3 -> free_energy_2D_cv3.dat (T_ext), free_energy_2D_phys_cv3.dat (T_phys)
+        T_phys grid check: RMS(F(2x) - F) = 1.376 kJ/mol over the points with F_phys < 10 kT_phys
+ (Info) 2D surfaces with CV 4 -> free_energy_2D_cv4.dat (T_ext), free_energy_2D_phys_cv4.dat (T_phys)
+        T_phys grid check: RMS(F(2x) - F) = .540 kJ/mol over the points with F_phys < 10 kT_phys
+ (Info) n-D free energy F(s1,...) -> free_energy_nD.bin (51 x 2310 values, real64; format: FORMAT_nD.md)  (.047 s)
+        min F over the bins with data =  -2.516124E+01 kJ/mol (stored in the header; F = F1d + Delta F, F1d min = 0)
+======================================================================
+ Done.

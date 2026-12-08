@@ -1,0 +1,25 @@
+# Example input (other CVs: bins 0.1 wide): 4-CV synthetic BS + d-AFED data
+3                  # nbucket
+4                  # ncv
+0 0 0 0            # iwrap(1:ncv)  (1 = torsion)
+1                  # icv_bucket: CV1 carries the bucket walls (s1)
+300.0  1000.0      # T_phys  T_ext (K)
+0.0   1.0   50     # CV1 (bucket CV) global grid: gmin gmax nbin
+-0.2  1.1   13     # CV2
+ 0.0  1.0   10     # CV3
+-0.2  1.2   14     # CV4
+w1                 # bucket 1: folder (ROOT/w1/COLVAR)
+0.0   0.35         #   window on CV1
+1  -1              #   t_min t_max (frames; -1 = to the end)
+0  0               #   unused
+w2
+0.35  0.7
+1  -1
+0  0
+w3
+0.7   1.0
+1  -1
+0  0
+FIT GAUSS          # default: K = sampled window nodes/2, r = 1.2
+PRINT2D            # 2D surfaces of CV1 with CV2, CV3 and CV4
+2 3 4

@@ -1,0 +1,440 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[margin=2.5cm]{geometry}
+\usepackage{amsmath,amssymb}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{hyperref}
+
+\newcommand{\bt}{\tilde\beta}
+\newcommand{\dd}{\mathrm{d}}
+\newcommand{\sr}{\mathbf{s}_r}
+
+\title{Free-energy profiles from bucket sampling with d-AFED/TAMD:\\
+the GAUSS and SPLINE methods of \texttt{bucket\_reweight\_nobias} (version 2.3)}
+\author{}
+\date{\today}
+
+\begin{document}
+\maketitle
+
+\section{Bucket sampling with d-AFED/TAMD}
+\label{sec:theory}
+
+\paragraph{Physical system.} Atomic coordinates $\mathbf{x}$, potential energy $U(\mathbf{x})$,
+temperature $T$, $\beta = 1/(k_B T)$. The collective variables (CVs) are
+$\mathbf{s}(\mathbf{x}) = (s_1, \dots, s_n)$. Their free energy at the physical temperature is
+\begin{equation}
+  F(\mathbf{z}) = -\beta^{-1} \ln \int \dd\mathbf{x}\; e^{-\beta U(\mathbf{x})}\,
+  \delta\bigl(\mathbf{s}(\mathbf{x}) - \mathbf{z}\bigr).
+\end{equation}
+
+\paragraph{d-AFED/TAMD.} Each CV $s_c$ has an auxiliary variable $z_c$, coupled by
+$\tfrac{\kappa}{2}\sum_c (z_c - s_c(\mathbf{x}))^2$. The $z$ are thermostatted at
+$\tilde T > T$, with $\bt = 1/(k_B \tilde T)$. The atoms stay at $T$.
+With a large coupling $\kappa$ and adiabatic separation (heavy, slow $\mathbf{z}$), the
+auxiliary variables move on the physical free-energy surface but sample it at $\tilde T$:
+\begin{equation}
+  \tilde P(\mathbf{z}) \propto e^{-\bt F(\mathbf{z})}.
+  \label{eq:dafed}
+\end{equation}
+No metadynamics or other history-dependent bias is applied.
+
+\paragraph{Bucket sampling (BS).} The range of the bucket CV $z_1$ is divided into
+windows (``buckets'') $[a_h, b_h]$, $h = 1, \dots, H$. In bucket $h$, walls $W_h(z_1)$
+confine $z_1$ to the window. The walls are zero inside the window, and there is no other
+bias. Inside the window, therefore,
+\begin{equation}
+  P_h(\mathbf{z}) = \frac{e^{-\bt F(\mathbf{z})}}{Z_h},\qquad a_h \le z_1 \le b_h,
+  \label{eq:Ph}
+\end{equation}
+where $Z_h$ is an unknown normalisation constant for each bucket.
+
+\paragraph{Profile along the bucket CV.} Write $\mathbf{z} = (z_1, \sr)$, where $\sr$ are
+the other CVs. The program writes $\mathbf{z}$ to \texttt{COLVAR}, and below the values are
+denoted by $s$.
+
+Integrating Eq.~\eqref{eq:Ph} over $\sr$ gives, inside window $h$,
+\begin{equation}
+  \tilde F(s_1) \equiv -\bt^{-1}\ln \int \dd\sr\, e^{-\bt F(s_1, \sr)}
+  = -\bt^{-1} \ln P_h(s_1) + c_h ,
+  \qquad
+  P_h(s_1) = \int \dd\sr\, P_h(s_1, \sr),
+  \label{eq:Ft}
+\end{equation}
+with an unknown constant $c_h = -\bt^{-1}\ln Z_h$ for each bucket. The \emph{mean force}
+\begin{equation}
+  \frac{\dd \tilde F}{\dd s_1} = -\bt^{-1}\,\frac{\dd \ln P_h(s_1)}{\dd s_1}
+\end{equation}
+does not depend on $c_h$. Integrating it across the windows (``stitching'') gives
+$\tilde F(s_1)$ over the whole range.
+
+This profile is the one computed by GAUSS (Section~\ref{sec:methods}, Appendix~\ref{app:gauss})
+and by SPLINE when $T_{\mathrm{phys}} = T_{\mathrm{ext}}$ in the input (Section~\ref{sec:spline}).
+The program writes it to \texttt{free\_energy\_1D.dat}.
+
+\paragraph{Temperature of the projection.} In Eq.~\eqref{eq:Ft} the other CVs are
+integrated with the weight $e^{-\bt F}$. The profile with the physical weight is
+\begin{equation}
+  F^{\beta}(s_1) = -\beta^{-1}\ln\int \dd\sr\, e^{-\beta F(s_1, \sr)} .
+  \label{eq:Fb}
+\end{equation}
+For a single CV ($n = 1$), $\tilde F(s_1) = F^{\beta}(s_1) = F(s_1)$. For $n > 1$ the two
+differ. $F^\beta$ needs the $n$-D $F(\mathbf{s})$ and not only $P_h(s_1)$.
+In version 2.3:
+\begin{itemize}
+\item SPLINE with $T_{\mathrm{phys}} \ne T_{\mathrm{ext}}$ evaluates
+  Eq.~\eqref{eq:Fb} per bucket (Section~\ref{sec:spline}).
+\item GAUSS writes $F^\beta$ to \texttt{free\_energy\_1D\_phys.dat}.
+\end{itemize}
+This document covers $\tilde F(s_1)$.
+In the input, $T = T_{\mathrm{phys}}$ and $\tilde T = T_{\mathrm{ext}}$, and
+$k_B = 8.314472\times10^{-3}$\,kJ\,mol$^{-1}$\,K$^{-1}$.
+
+\section{Histogram and per-bucket profile (both methods)}
+\label{sec:common}
+
+\paragraph{Grids.} Each CV $c$ has one global lattice (input line \texttt{gmin gmax nbin})
+with spacing $\Delta_c$ and nodes $x_{c,j} = x_{c,0} + j\Delta_c$. A frame is assigned to the
+\emph{nearest node} of each CV: node $j$ collects
+$s \in [x_{c,j} - \Delta_c/2,\, x_{c,j} + \Delta_c/2)$.
+
+The window edges $a_h, b_h$ are snapped onto the $s_1$ lattice. Bucket $h$ uses the
+nodes $s_{1,k} = a_h + (k-1)\Delta_1$, $k = 1, \dots, m_h$, with $s_{1,m_h} = b_h$.
+Neighbouring windows share their edge node ($b_h = a_{h+1}$). No nodes beyond the window
+are used.
+
+\paragraph{Steps.}
+\begin{enumerate}
+\item \textbf{$n$-D histogram} of the frames of bucket $h$ (time range
+  $t_{\min}..t_{\max}$): counts $H_h(s_{1,k}, s_{2,j_2}, \dots, s_{n,j_n})$ on the window
+  nodes of $s_1$ times the global grids of $s_2, \dots, s_n$. Normalised, it is the
+  estimate of $P_h(s_1, \dots, s_n)$. Every frame has weight 1, because there is no bias
+  inside the window.
+\item \textbf{Marginal} along the bucket CV:
+\begin{equation}
+  P_h(s_{1,k}) = \frac{n_{h,k}}{N_h\,\Delta_1},\qquad
+  n_{h,k} = \sum_{j_2, \dots, j_n} H_h(s_{1,k}, s_{2,j_2}, \dots, s_{n,j_n}),\qquad
+  N_h = \sum_k n_{h,k} .
+\end{equation}
+  The integral over $\sr$ is an exact sum of counts, so $P_h(s_1)$ does not depend on the
+  grids of $s_2, \dots, s_n$.
+\item \textbf{Per-bucket free energy} (Eq.~\ref{eq:Ft}, up to $c_h$):
+\begin{equation}
+  F_h(s_{1,k}) = -\bt^{-1}\ln P_h(s_{1,k}).
+  \label{eq:Fh}
+\end{equation}
+\item \textbf{Fit} of $F_h(s_1)$: a Gaussian basis (GAUSS) or a cubic spline (SPLINE).
+  Then the \textbf{mean force} $\dd F_h/\dd s_1$ from the fit.
+\item \textbf{Stitching} along the global $s_1$ lattice $s_{1,i}$, $i = 1, \dots, M$:
+\begin{equation}
+  \tilde F(s_{1,1}) = 0,\qquad
+  \tilde F(s_{1,i}) = \tilde F(s_{1,i-1}) + \delta_i ,
+  \label{eq:stitch}
+\end{equation}
+  shifted to minimum 0. The increment $\delta_i$ over the interval $[s_{1,i-1}, s_{1,i}]$
+  is computed in one of two ways:
+  \begin{itemize}
+  \item \textbf{Trapezoid rule} (SPLINE; GAUSS with \texttt{STITCH TRAPEZOID}):
+    \begin{equation}
+      \delta_i = \frac{\Delta_1}{2}\,(f_{i-1} + f_i),
+      \label{eq:trap}
+    \end{equation}
+    where $f_i$ is the mean force at node $i$.
+  \item \textbf{Exact integral} (GAUSS, default \texttt{STITCH EXACT}). The mean force is
+    the derivative of the fit $\hat F_h$, so
+    \begin{equation}
+      \delta_i = \int_{s_{1,i-1}}^{s_{1,i}} \frac{\dd \hat F_h}{\dd s_1}\,\dd s_1
+               = \hat F_h(s_{1,i}) - \hat F_h(s_{1,i-1}),
+      \label{eq:exact}
+    \end{equation}
+    where $h$ is the bucket whose fit range contains the interval.
+  \item \textbf{Hybrid} (GAUSS with \texttt{STITCH HYBRID}): Eq.~\eqref{eq:exact}, except on
+    the two intervals that touch a node $e$ shared by two buckets. There Eq.~\eqref{eq:trap}
+    is used, with the inverse-variance averaged mean force $f_e$.
+  \end{itemize}
+  Windows share nodes but no intervals, so every interval belongs to one bucket. Within a
+  bucket, Eq.~\eqref{eq:exact} reproduces the fitted curve exactly, and consecutive buckets
+  are joined at their shared edge node.
+
+  For a periodic bucket CV spanning $2\pi$, the loop sum $\sum_i \delta_i$ is spread
+  evenly over the intervals so that $\oint \dd \tilde F = 0$.
+\end{enumerate}
+The two methods differ only in steps 4 and 5: how $F_h$ is fitted, and how the
+increments $\delta_i$ are obtained.
+
+\section{Methods}
+\label{sec:methods}
+
+\subsection{GAUSS (\texttt{FIT GAUSS [K [r]]}, default)}
+\label{sec:gauss}
+\begin{itemize}
+\item \textbf{Errors.} Each node gets an error $\sigma_{h,k}$ from a block jackknife over
+  $B$ time blocks (\texttt{BLOCKS}, default 10). It is never smaller than the counting
+  error $\bt^{-1}/\sqrt{n_{h,k}}$.
+\item \textbf{Fit.} The nodes that have data in every block are fitted by weighted least
+  squares (weights $1/\sigma_{h,k}^2$) with a constant plus $K+1$ Gaussians, which are evenly
+  spaced over the sampled range. The width is $r$ times the spacing. Defaults: $K$ = (nodes in
+  the range)/2 and $r = 1.2$.
+\item \textbf{Stitching.} By default, the exact integral of the fit, Eq.~\eqref{eq:exact}.
+  No mean force is needed, not even at the window ends, where a fit's derivative is least
+  certain.
+\item \textbf{Trapezoid alternative.} With \texttt{STITCH TRAPEZOID}, the trapezoid rule,
+  Eq.~\eqref{eq:trap}, is used with the analytic mean force of the fit. At a shared edge
+  node, the two buckets' mean forces are averaged with inverse-variance weights.
+\item \textbf{Output.} Both profiles are always written to \texttt{free\_energy\_1D.dat}:
+  columns 2--3 hold the exact profile and its $\sigma$, columns 5--6 the trapezoid profile
+  and its $\sigma$. \texttt{STITCH} chooses which one is used for the $n$-D and $T$
+  outputs.
+\item \textbf{Diagnostics.} $\chi^2/\mathrm{dof}$ is printed for each bucket. The error
+  $\sigma_{\tilde F}(s_1)$ of the stitched profile comes from the same block jackknife.
+\end{itemize}
+The equations are given in Appendix~\ref{app:gauss}.
+
+\subsection{SPLINE (\texttt{FIT SPLINE}): the original algorithm}
+\label{sec:spline}
+\begin{enumerate}
+\item \textbf{Per-bucket profile} on \emph{all} window nodes $k = 1, \dots, m_h$:
+  \begin{equation}
+    F^{\mathrm{S}}_h(s_{1,k}) = -\beta^{-1}\ln \hat P_h(s_{1,k}),\qquad
+    \hat P_h(s_{1,k}) \propto \sum_{j_2, \dots, j_n} H_h(s_{1,k}, s_{2,j_2}, \dots)^{\alpha},
+    \qquad \alpha = \frac{\beta}{\bt} = \frac{T_{\mathrm{ext}}}{T_{\mathrm{phys}}} ,
+    \label{eq:spl}
+  \end{equation}
+  normalised to $\sum_k \hat P_h \Delta_1 = 1$. Since $H_h \propto e^{-\bt F}$, the sum
+  $\sum H_h^{\alpha} \propto \int \dd\sr\, e^{-\beta F}$. Eq.~\eqref{eq:spl} is therefore the
+  per-bucket form of $F^\beta$ (Eq.~\ref{eq:Fb}).
+  \begin{itemize}
+  \item With $T_{\mathrm{phys}} = T_{\mathrm{ext}}$ in the input ($\beta = \bt$, $\alpha = 1$),
+    it is exactly Eq.~\eqref{eq:Fh}: $F^{\mathrm{S}}_h = -\bt^{-1}\ln P_h(s_1)$. The benchmark
+    in Section~\ref{sec:bench} uses this setting.
+  \item For $n = 1$ the program always uses Eq.~\eqref{eq:Fh}.
+  \item Empty nodes get the floor $\hat P = 10^{-32}$, i.e.\ $73.7\,\beta^{-1}$.
+  \item Frames outside the grid of another CV are not counted.
+  \end{itemize}
+\item \textbf{Interpolation.} A cubic spline $S_h$ through all window nodes, with not-a-knot
+  end conditions (periodic conditions for a full-circle torsion window). It is unweighted
+  and unsmoothed, so it passes exactly through every node value, noise included.
+\item \textbf{Mean force.} $f_{h,k} = \dd S_h/\dd s_1$ at the nodes
+  $a_h, \dots, b_h - \Delta_1$. The last bucket also includes $b_h$. A shared edge node
+  therefore takes the mean force of the \emph{next} bucket only.
+\item \textbf{Stitching} with the trapezoid rule, Eq.~\eqref{eq:trap}, with minimum 0
+  over all nodes. There are no error bars.
+\end{enumerate}
+
+\subsection{Comparison}
+\begin{center}
+\begin{tabular}{@{}lll@{}}
+\toprule
+ & GAUSS & SPLINE \\
+\midrule
+$F_h(s_1)$ & $-\bt^{-1}\ln P_h(s_1)$ & $-\beta^{-1}\ln\sum H_h^{\beta/\bt}$ ($=$ GAUSS's for $\beta = \bt$) \\
+Nodes used & sampled nodes with data in every block & all window nodes (floor for empty ones) \\
+Model of $F_h$ & constant $+$ $K+1$ Gaussians, & interpolating cubic spline \\
+ & weighted least squares ($1/\sigma^2$) & (through every node) \\
+Smoothing & set by $K$ (and $r$) & none \\
+Stitching & exact integral of the fit (default) & trapezoid of the mean forces \\
+ & or trapezoid of its derivative & (spline derivative) \\
+Shared edge node & join of the two fits (exact); & next bucket's mean force only \\
+ & averaged mean forces (trapezoid) & \\
+Errors & block jackknife & none \\
+Diagnostic & $\chi^2/\mathrm{dof}$ per bucket & none \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+The spline is least constrained at the window ends, and its end derivative alone sets the
+stitch at each shared node. GAUSS fits only the sampled range, with error weights. With
+exact stitching it uses the fitted values instead of derivatives, so it has no trapezoid
+error and no dependence on the end derivatives.
+
+\section{Benchmark on the test data}
+\label{sec:bench}
+
+The data are \texttt{test\_patching\_error}: BS + d-AFED with
+$\tilde T = 1000$\,K and $T = 300$\,K.
+\begin{itemize}
+\item Three buckets in RMSD: $[0, 0.25]$, $[0.25, 0.49]$ and $[0.49, 0.70]$\,nm.
+\item Four CVs: RMSD, $R_g$, HB2 and HB1. About 12\,M frames per bucket.
+\item Reference run: GAUSS with $K = 12$ (the default) and exact stitching, on grids of
+  70 (RMSD), 70 ($R_g$) and 100 (HB2, HB1) bins.
+\item SPLINE is run with $T_{\mathrm{phys}} = T_{\mathrm{ext}}$, so that all curves are
+  $\tilde F(\mathrm{RMSD})$ (Eq.~\ref{eq:Ft}).
+\item The grids of $R_g$, HB2 and HB1 do not change $\tilde F(\mathrm{RMSD})$, since the
+  marginal is an exact sum. Runs with 35/50, 14/20 and 7/10 bins give byte-identical
+  profiles.
+\end{itemize}
+
+\begin{figure}[ht]
+\centering
+\includegraphics[width=\textwidth]{F_RMSD_v22.png}
+\caption{$\tilde F(\mathrm{RMSD}) = -\bt^{-1}\ln P_h(\mathrm{RMSD})$, stitched. Left: exact
+stitching. Right: trapezoid stitching. Shaded: $\pm\sigma_{\tilde F}$ of $K = 12$.
+Dotted lines: shared bucket edges.}
+\end{figure}
+
+\begin{figure}[ht]
+\centering
+\includegraphics[width=0.85\textwidth]{F_RMSD_K12_stitch.png}
+\caption{GAUSS with the default $K$: exact and trapezoid stitching with their
+$\pm\sigma_{\tilde F}$ (top), and their difference (bottom). The difference is nearly
+constant within each bucket. It changes at the bucket edges (0.25 and 0.49\,nm) and on the
+steep wall below 0.05\,nm. At an edge node, the exact profile takes the value of the
+lower bucket's fit at its window end. This gives a one-node spike there.}
+\end{figure}
+
+\begin{center}
+\begin{tabular}{@{}lrrrrr@{}}
+\toprule
+ & \multicolumn{2}{c}{exact} & \multicolumn{2}{c}{trapezoid} & max $|$exact$-$trap$|$ \\
+Case & RMS $\Delta\tilde F$ & RMS $\Delta\tilde F/\sigma$ & RMS $\Delta\tilde F$ & RMS $\Delta\tilde F/\sigma$ & \\
+\midrule
+GAUSS $K = 3$ & 3.43 & 1.91 & 2.69 & 1.53 & 1.74 \\
+GAUSS $K = 6$ & 0.73 & 0.42 & 0.46 & 0.29 & 1.38 \\
+GAUSS $K = 12$ (default) & 0 & 0 & 0.31 & 0.24 & 0.93 \\
+GAUSS $K = 24$ & 0.26 & 0.18 & 2.10 & 2.37 & 3.61 \\
+RMSD grid 35 ($K = 5$--7) & 1.93 & 2.14 & 2.74 & 2.95 & 2.19 \\
+RMSD grid 140 ($K = 21$--25) & 0.75 & 0.86 & 1.08 & 1.36 & 0.81 \\
+SPLINE, RMSD grid 70 & & & 1.06 & 0.97 & \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\noindent
+\begin{itemize}
+\item \textbf{How the differences are measured.} Differences (kJ/mol) are taken against the
+  reference over $0.05 \le \mathrm{RMSD} \le 0.68$\,nm, after shifting each curve to minimum
+  0 over that range. $\sigma$ is the reference's jackknife error, 1.87\,kJ/mol on average.
+\item \textbf{$K$ dependence.} With exact stitching the profile hardly depends on $K$ once
+  the fit can follow $F_h$: $K = 12$ and $K = 24$ agree to 0.26\,kJ/mol. Over
+  $K = 6, 12, 24$ the spread is 0.9\,kJ/mol (RMS) with exact stitching and 2.3\,kJ/mol with
+  the trapezoid rule. $K = 3$ underfits in both cases.
+\item \textbf{Edge cusps.} The exact profiles show small cusps at the shared edge nodes,
+  most visibly at 0.49\,nm (about 1\,kJ/mol, within $\sigma$). There the profile is joined
+  through the fitted values at the window ends.
+\end{itemize}
+
+\subsection*{Hybrid stitching (version 2.3)}
+The exact profiles have a one-node spike at the shared edge nodes. The hybrid rule replaces
+the two exact increments next to each edge with trapezoids built from the averaged mean
+force (Fig.~\ref{fig:v23}). The spike disappears: with $K = 12$ the second difference at the
+edges drops from $-2.4/-1.9$ to $-1.1/-0.3$\,kJ/mol.
+
+The offset between neighbouring buckets is then fixed by the window-end mean forces again,
+as in the trapezoid rule, and so it depends on $K$ in the same way. Over $K = 6, 12, 24$ the
+spread is 2.3\,kJ/mol (RMS) for the hybrid and trapezoid rules and 0.9\,kJ/mol for the exact
+rule. On the synthetic test cases with known profiles, the exact rule has the lowest overall
+error in 10 of 12 cases (default $K$ and $K = 24$). It therefore remains the default.
+
+\begin{figure}[ht]
+\centering
+\includegraphics[width=\textwidth]{F_RMSD_v23_stitch.png}
+\caption{Exact, trapezoid and hybrid stitching on the test data, for the default $K$ (left)
+and $K = 24$ (right). Bottom: differences from the exact profile. They are constant within
+each bucket and change at the bucket edges.}
+\label{fig:v23}
+\end{figure}
+
+\appendix
+\section{GAUSS in detail}
+\label{app:gauss}
+
+\subsection{Node errors from time blocks}
+The frames of a bucket are split into $B$ consecutive time blocks of equal length.
+$n_{h,k}^{(b)}$ is the count of block $b$ at node $k$. The leave-one-block-out counts
+$n_{h,k}^{(-b)} = n_{h,k} - n_{h,k}^{(b)}$ give $F_{h,k}^{(-b)} = -\bt^{-1}\ln n_{h,k}^{(-b)}$, and
+\begin{equation}
+  \sigma_{h,k}^{2} = \max\!\left[\frac{B-1}{B}\sum_{b=1}^{B}
+     \bigl(F_{h,k}^{(-b)} - \overline{F_{h,k}^{(-\cdot)}}\bigr)^2,\;
+     \frac{\bt^{-2}}{n_{h,k}}\right].
+\end{equation}
+The block term includes the time correlation of the data. The second term is the counting
+error of $n_{h,k}$ independent frames, which serves as a lower bound where a node has few
+counts per block.
+
+\paragraph{Nodes used.} Node $k$ is used if $n_{h,k} > 0$ and $n_{h,k}^{(-b)} > 0$ for
+every $b$. The fit range $[s_{\mathrm{lo}}, s_{\mathrm{hi}}]$ runs from the first to the
+last node used. Window nodes outside this range have no data, no fit and no mean force
+(mask $= 0$).
+
+\subsection{Basis and weighted least squares}
+\begin{equation}
+  \hat F_h(s_1) = c_0 + \sum_{k=1}^{K+1} c_k\,
+  \exp\!\left[-\frac{(s_1 - \mu_k)^2}{2w^2}\right],
+  \qquad \mu_k = s_{\mathrm{lo}} + (k-1)\,h_K,\quad h_K = \frac{s_{\mathrm{hi}} - s_{\mathrm{lo}}}{K},
+  \quad w = r\,h_K .
+\end{equation}
+\begin{itemize}
+\item $K$ is the number of spacings between the Gaussian centres over the fit range.
+\item Default: $K = \max(2, \lfloor \text{nodes in the range}/2\rfloor)$ and $r = 1.2$.
+\item $K$ is reduced automatically while $K + 2 \ge$ (number of nodes used).
+\item For a torsion window covering the full circle, the Gaussians are replaced by $K$
+  von Mises functions $\exp[\kappa_w(\cos(s_1 - \mu_k) - 1)]$, with $\kappa_w = 1/w^2$ and
+  $h_K = 2\pi/K$.
+\end{itemize}
+The coefficients minimise
+\begin{equation}
+  \chi^2(\mathbf{c}) = \sum_{k\,\mathrm{used}}
+  \left(\frac{F_h(s_{1,k}) - \hat F_h(s_{1,k})}{\sigma_{h,k}}\right)^2
+  + \lambda\sum_{k\ge1} c_k^2 .
+\end{equation}
+\begin{itemize}
+\item $\lambda = 10^{-10}\times$ (the mean diagonal of the weighted normal matrix). This
+  tiny ridge only removes the near-null directions of overlapping Gaussians.
+\item Solved by Householder QR of the weighted design matrix.
+\item Printed for each bucket: $\chi^2/\mathrm{dof} = \chi^2/(n_{\mathrm{used}} - K - 2)$.
+  \begin{itemize}
+  \item $\approx 1$: the fit follows $F_h$ within its errors.
+  \item $\gg 1$: $K$ is too small.
+  \item $\ll 1$: $K$ could be smaller.
+  \end{itemize}
+\end{itemize}
+
+\subsection{Mean force and stitching}
+At the nodes in the fit range,
+\begin{equation}
+  f_{h,k} = \left.\frac{\dd \hat F_h}{\dd s_1}\right|_{s_{1,k}}
+  = -\sum_{k'} c_{k'}\,\frac{s_{1,k} - \mu_{k'}}{w^2}\,
+  \exp\!\left[-\frac{(s_{1,k} - \mu_{k'})^2}{2w^2}\right].
+\end{equation}
+The fit is repeated with the same basis and weights for each leave-one-block-out data set,
+$F^{(-b)}_{h,k} = -\bt^{-1}\ln[n_{h,k}^{(-b)}/((N_h - N_h^{(b)})\Delta_1)]$. This gives
+$f^{(-b)}_{h,k}$ and the variance
+$v_{h,k} = \frac{B-1}{B}\sum_b (f^{(-b)}_{h,k} - \overline{f^{(-\cdot)}_{h,k}})^2$.
+
+\paragraph{Trapezoid rule.} On the global lattice, all buckets that contain node $i$ contribute:
+\begin{equation}
+  f_i = \frac{\sum_h f_{h,i}/v_{h,i}}{\sum_h 1/v_{h,i}} .
+\end{equation}
+Inside a window only one bucket contributes. At a shared edge node both do. This matters
+because a fit's derivative is least certain at a window end.
+
+The $f_i$ are integrated with Eq.~\eqref{eq:trap}.
+
+\paragraph{Exact integral (default).} For every interval $i$ inside the fit range of bucket $h$,
+\begin{equation}
+  \delta_{h,i} = \hat F_h(s_{1,i}) - \hat F_h(s_{1,i-1}),\qquad
+  \delta^{(-b)}_{h,i} = \hat F^{(-b)}_h(s_{1,i}) - \hat F^{(-b)}_h(s_{1,i-1}),
+\end{equation}
+with the jackknife variance $u_{h,i}$ of $\delta^{(-b)}_{h,i}$.
+\begin{itemize}
+\item If several fits cover an interval (overlapping windows), their increments are
+  averaged with weights $1/u_{h,i}$.
+\item An interval between sampled nodes that no fit covers falls back to
+  Eq.~\eqref{eq:trap}, and the program warns.
+\item For a full-circle torsion window, the interval that closes the circle is included.
+\end{itemize}
+In both cases the profile follows from Eq.~\eqref{eq:stitch}, and the minimum is set to 0
+over the sampled nodes. Unsampled nodes have mask $= 0$ and $\tilde F = \mathrm{NaN}$ in
+\texttt{free\_energy\_1D.dat}.
+
+\subsection{Error of the stitched profile}
+The jackknife increments $\delta^{(-b)}_{h,i}$ (exact) or mean forces $f^{(-b)}_{h,i}$
+(trapezoid) are combined with the same weights and integrated in the same way. Each jackknife profile is set to 0 at the node of the minimum of the full
+profile. Then
+\begin{equation}
+  \sigma_{\tilde F}(s_{1,i}) =
+  \Bigl[\tfrac{B-1}{B}\textstyle\sum_b \bigl(\tilde F^{(-b)}_i - \overline{\tilde F^{(-\cdot)}_i}\bigr)^2\Bigr]^{1/2},
+\end{equation}
+which is the error relative to the minimum.
+
+\end{document}
